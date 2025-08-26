@@ -1,0 +1,144 @@
+]<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Balance Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #6dd5ed, #2193b0);
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      color: white;
+    }
+    .container {
+      max-width: 400px;
+      margin: auto;
+      background: rgba(0,0,0,0.5);
+      padding: 20px;
+      border-radius: 12px;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      border-radius: 6px;
+      border: none;
+      font-size: 16px;
+    }
+    button {
+      background: #00c6ff;
+      color: white;
+      cursor: pointer;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 15px;
+    }
+    li {
+      background: rgba(255,255,255,0.1);
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .edit-btn {
+      background: orange;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>💰 Balance Tracker</h2>
+    <input type="text" id="name" placeholder="Enter name" />
+    <input type="number" id="amount" placeholder="Enter amount" />
+    <button id="addBtn">Add / Update</button>
+
+    <ul id="dataList"></ul>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, updateDoc, doc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCuPyQgeoHehHRQ4gFQqrcVtrUvLjhu7is",
+      authDomain: "blance-taracker.firebaseapp.com",
+      projectId: "blance-taracker",
+      storageBucket: "blance-taracker.appspot.com",
+      messagingSenderId: "255244979017",
+      appId: "1:255244979017:web:5b40de9a3c54c6e6b6e898"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const nameInput = document.getElementById("name");
+    const amountInput = document.getElementById("amount");
+    const addBtn = document.getElementById("addBtn");
+    const dataList = document.getElementById("dataList");
+
+    let editId = null;
+
+    // 🔹 Add or Update data
+    addBtn.addEventListener("click", async () => {
+      const name = nameInput.value.trim();
+      const amount = Number(amountInput.value);
+
+      if (!name || isNaN(amount)) {
+        alert("Please enter valid details!");
+        return;
+      }
+
+      if (editId) {
+        // Update existing record
+        const docRef = doc(db, "balances", editId);
+        await updateDoc(docRef, { name, amount });
+        editId = null;
+        addBtn.textContent = "Add / Update";
+      } else {
+        // Add new record
+        await addDoc(collection(db, "balances"), { name, amount });
+      }
+
+      nameInput.value = "";
+      amountInput.value = "";
+    });
+
+    // 🔹 Real-time data listener
+    onSnapshot(collection(db, "balances"), (snapshot) => {
+      dataList.innerHTML = "";
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span>${data.name} - ₹${data.amount}</span>
+          <button class="edit-btn" data-id="${docSnap.id}" data-name="${data.name}" data-amount="${data.amount}">Edit</button>
+        `;
+        dataList.appendChild(li);
+      });
+
+      // Attach edit buttons
+      document.querySelectorAll(".edit-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          editId = btn.getAttribute("data-id");
+          nameInput.value = btn.getAttribute("data-name");
+          amountInput.value = btn.getAttribute("data-amount");
+          addBtn.textContent = "Update Now";
+        });
+      });
+    });
+  </script>
+</body>
+</html>
